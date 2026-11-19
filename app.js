@@ -7,14 +7,14 @@ const kpiDocas = document.getElementById("kpi-docas");
 const kpiPedidos = document.getElementById("kpi-pedidos");
 const kpiCubagem = document.getElementById("kpi-cubagem");
 
-// --- Senha de administração: único lugar para trocar. Também usada pelo cronometro.js ---
+// Senha de administração (só muda aqui)
 const SENHA_ADMIN = "9704";
 window.conferirSenhaAdmin = (digitada) => digitada === SENHA_ADMIN;
 
-// Volume no padrão brasileiro (1.522,41). Também usado pelo cronometro.js e pelo historico.js
+// Volume no formato 1.522,41
 window.formatarM3 = (valor) => valor.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-// Indicadores: o número conta até o valor novo em vez de pular. Também usado pelo cronometro.js
+// Número dos indicadores sobe/desce até o valor novo em vez de pular
 const MOVIMENTO_REDUZIDO = window.matchMedia("(prefers-reduced-motion: reduce)");
 const NUMERO_BR = /\d[\d.]*(?:,\d+)?/g; // 14 · 5 / 38 · 1.522,41
 window.mostrarNumero = (el, texto) => {
@@ -27,7 +27,7 @@ window.mostrarNumero = (el, texto) => {
   const de = anterior.match(NUMERO_BR) || [];
   const para = texto.match(NUMERO_BR) || [];
   const molde = (s) => s.replace(NUMERO_BR, "#");
-  // Só anima quando o texto tem o mesmo formato (ex.: "2 / 8" para "3 / 8")
+  // só anima se o formato for igual (ex.: "2 / 8" pra "3 / 8")
   if (MOVIMENTO_REDUZIDO.matches || !para.length || de.length !== para.length || molde(anterior) !== molde(texto)) {
     el.textContent = texto;
     return;
@@ -38,7 +38,7 @@ window.mostrarNumero = (el, texto) => {
   const inicio = performance.now();
   const DURACAO_MS = 700;
   const passo = (instante) => {
-    if (el.dataset.alvo !== texto) return; // chegou um valor mais novo, que tem a própria animação
+    if (el.dataset.alvo !== texto) return; // já chegou outro valor
     const p = Math.min(1, (instante - inicio) / DURACAO_MS);
     if (p >= 1) { el.textContent = texto; return; }
     const suave = 1 - Math.pow(1 - p, 3);
@@ -52,19 +52,19 @@ window.mostrarNumero = (el, texto) => {
     requestAnimationFrame(passo);
   };
   requestAnimationFrame(passo);
-  // Garantia: com a aba em segundo plano a animação não roda; o valor final aparece mesmo assim
+  // com a aba em segundo plano a animação não roda, então garante o valor final
   setTimeout(() => {
     if (el.dataset.alvo === texto) el.textContent = texto;
   }, DURACAO_MS + 100);
 };
 
-// Ícones de linha do botão Modo operação
+// Ícones do botão Modo operação
 const svgIcone = (caminhos) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${caminhos}</svg>`;
 const ROTULO_MODO_DESLIGADO = `${svgIcone('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>')}Modo operação`;
 const ROTULO_MODO_LIGADO = `${svgIcone('<path d="M20 6 9 17l-5-5"/>')}Operando`;
 
-// --- Modo operação (botões do cronômetro) e abas ---
-// O modo fica guardado no próprio aparelho: o tablet do encarregado liga uma vez e continua assim.
+// Modo operação e abas
+// fica salvo no aparelho, o tablet do encarregado liga uma vez só
 const CHAVE_MODO = "darnel_modo_operacao";
 const btnModoOperacao = document.getElementById("btnModoOperacao");
 let modoOperacao = false;
@@ -85,7 +85,7 @@ function aplicarModoOperacao() {
 }
 
 btnModoOperacao.addEventListener("click", async () => {
-  // Ligar o modo exige a senha; desligar não
+  // pra ligar pede senha, pra desligar não
   if (!modoOperacao) {
     if (!window.Cronometro) {
       alert("Os cronômetros não carregaram. Verifique a internet e abra a página pelo endereço do site.");
@@ -102,7 +102,7 @@ btnModoOperacao.addEventListener("click", async () => {
     console.warn("Não foi possível salvar o modo:", e);
   }
   aplicarModoOperacao();
-  // Com o modo desligado as abas somem: volta sempre para o Painel
+  // desligado não tem abas, volta pro Painel
   if (!modoOperacao) mostrarAba("painel");
 });
 
@@ -126,8 +126,8 @@ document.querySelectorAll(".aba-btn").forEach((b) => {
   b.addEventListener("click", () => mostrarAba(b.dataset.aba));
 });
 
-// Regra do auto-scroll (TV): só rola na aba Painel e com o modo operação desligado.
-// Continua rolando mesmo com cliente carregando. Troque para true se quiser parar nesse caso.
+// Auto-scroll da TV: só na aba Painel e com o modo operação desligado
+// true = para de rolar enquanto tiver cliente carregando
 const PARAR_SCROLL_COM_CARREGAMENTO = false;
 
 function autoScrollPermitido() {
@@ -137,13 +137,13 @@ function autoScrollPermitido() {
   return true;
 }
 
-// --- Configuração do JSONBin.io ---
+// JSONBin (planilha do dia)
 const JSONBIN_ID = "6aede7adffd5d16053ac4cbb";
-const JSONBIN_KEY = "$2a$10$d98ZyQNKNVKa/zBvCLAsr.usUeMJrollgM09XBlJ.Z17RY1l7UoB2"; // Access Key com permissão Read + Update
+const JSONBIN_KEY = "$2a$10$d98ZyQNKNVKa/zBvCLAsr.usUeMJrollgM09XBlJ.Z17RY1l7UoB2"; // Access Key (Read + Update)
 const JSONBIN_URL = `https://api.jsonbin.io/v3/b/${JSONBIN_ID}`;
-const CHAVE_CACHE = "darnel_dados_docas"; // cópia local usada apenas como reserva (se ficar sem internet)
+const CHAVE_CACHE = "darnel_dados_docas"; // cópia local pra quando cair a internet
 
-// Se você usar a Master Key em vez da Access Key, troque "X-Access-Key" por "X-Master-Key"
+// com a Master Key o cabeçalho seria X-Master-Key
 function cabecalhosJsonBin(comCorpo) {
   const h = { "X-Access-Key": JSONBIN_KEY };
   if (comCorpo) h["Content-Type"] = "application/json";
@@ -159,7 +159,7 @@ async function carregarDadosNuvem() {
   if (!resp.ok) throw new Error(`Erro ao ler JSONBin (HTTP ${resp.status})`);
 
   const json = await resp.json();
-  // Aceita tanto { dados: [...] } quanto um array direto
+  // aceita { dados: [...] } ou o array direto (formato antigo)
   if (Array.isArray(json)) return json;
   mostrarPlanilhaAtualizada(json?.atualizadoEm);
   if (json && Array.isArray(json.dados)) return json.dados;
@@ -191,14 +191,14 @@ btnUploadTrigger.addEventListener("click", () => {
 
 input.addEventListener("change", lerArquivo);
 
-// --- Relógio e horário da última planilha (cabeçalho) ---
+// Relógio e horário da última planilha
 const FUSO = "America/Sao_Paulo";
 const relogio = document.getElementById("relogio");
 const planilhaAtualizada = document.getElementById("planilhaAtualizada");
 
-// Planilha mostrada neste aparelho há mais tempo que isto fica destacada no cabeçalho
+// planilha mais velha que isso fica destacada no cabeçalho
 const LIMITE_PLANILHA_ATRASADA_MIN = 150; // 2h30 (o time recarrega a cada 2 horas)
-let planilhaEm = null; // horário (ms) da planilha mostrada agora
+let planilhaEm = null;
 
 function marcarPlanilhaAtrasada() {
   if (planilhaEm === null) return;
@@ -231,7 +231,7 @@ setInterval(atualizarRelogio, 5000);
 window.addEventListener("DOMContentLoaded", async () => {
   try {
     const dados = await carregarDadosNuvem();
-    // Guarda uma cópia local como reserva
+    // guarda cópia local
     try {
       localStorage.setItem(CHAVE_CACHE, JSON.stringify(dados));
     } catch (e) {
@@ -241,7 +241,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   } catch (e) {
     console.error("Erro ao carregar dados da nuvem:", e);
 
-    // Sem internet ou erro no JSONBin: usa a última cópia local
+    // sem internet ou erro no JSONBin, usa a última cópia
     const dadosSalvos = localStorage.getItem(CHAVE_CACHE);
     if (dadosSalvos) {
       try {
@@ -253,7 +253,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
-  // Nada para mostrar: troca o contorno dos cards pelo aviso de planilha vazia
+  // nada pra mostrar: tira o esqueleto e mostra o aviso
   const esqueleto = painel.querySelector(".esqueleto");
   if (esqueleto) {
     esqueleto.remove();
@@ -292,7 +292,7 @@ function lerArquivo(event) {
       alert("A planilha foi carregada apenas neste computador. Não foi possível enviar para a nuvem. Verifique a internet e a chave do JSONBin.");
     }
 
-    // Permite reenviar o mesmo arquivo depois, se necessário
+    // limpa pra conseguir mandar o mesmo arquivo de novo
     input.value = "";
   };
 
@@ -310,7 +310,7 @@ function extrairNumeroDoca(texto) {
   return "";
 }
 
-// Protege o HTML contra caracteres especiais vindos da planilha
+// escapa o texto que vem da planilha
 function escHtml(texto) {
   return String(texto).replace(/[&<>"']/g, (c) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -356,7 +356,7 @@ function gerarPainel(dados) {
     if (!docasOcupadasMap[doca]) {
       docasOcupadasMap[doca] = {
         clientes: new Set(),
-        porCliente: {}, // cubagem e pedidos de cada cliente dentro da doca
+        porCliente: {}, // cubagem e pedidos por cliente
         cubagem: 0,
         pedidos: 0,
         ocupada: true
@@ -408,7 +408,7 @@ function gerarPainel(dados) {
     }
   }
 
-  // Ordenação: Vermelhas (>= 100 m³) primeiro, depois Amarelas (< 100 m³)
+  // docas com 100 m³ ou mais primeiro, depois pelo número
   listaOcupadas.sort((a, b) => {
     const aCritica = a.info.cubagem >= 100;
     const bCritica = b.info.cubagem >= 100;
@@ -445,7 +445,7 @@ function gerarPainel(dados) {
 
     const listaClientes = Array.from(info.clientes);
 
-    // Linha de cada cliente, com os dados que o cronômetro precisa
+    // linha do cliente com os data-* que o cronômetro usa
     const htmlCliente = (c) => {
       const pc = info.porCliente[c] || { cubagem: 0, pedidos: 0 };
       return `
@@ -512,7 +512,7 @@ function gerarPainel(dados) {
     (info.ocupada ? grupoOcupadas : grupoLivres).appendChild(card);
   });
 
-  // TV: docas livres numa faixa compacta. O cronometro.js pinta o status e a contagem.
+  // docas livres numa faixa só com os números (TV)
   let faixaLivres = null;
   if (listaLivres.length) {
     faixaLivres = document.createElement("div");
@@ -523,7 +523,7 @@ function gerarPainel(dados) {
     painel.insertBefore(faixaLivres, grupoLivres);
   }
 
-  // Cards entram um a um (no máximo 12 passos de espera, para não demorar)
+  // cards entram um a um (máx. 12 passos pra não demorar)
   const entrando = [...grupoOcupadas.querySelectorAll(".card")];
   if (faixaLivres) entrando.push(faixaLivres);
   entrando.forEach((el, i) => {
@@ -532,10 +532,10 @@ function gerarPainel(dados) {
   });
   setTimeout(() => entrando.forEach((el) => el.classList.remove("entrando")), 2000);
 
-  // Pinta os estados do cronômetro nos cards recém-criados
+  // pinta os cronômetros nos cards novos
   if (window.Cronometro) window.Cronometro.aplicar();
 
-  // O auto-scroll decide sozinho, a cada instante, se pode rolar (ver autoScrollPermitido)
+  // o scroll confere sozinho se pode rolar
   setTimeout(iniciarAutoScrollSuave, 1000);
 }
 
@@ -547,13 +547,13 @@ function limparCliente(texto) {
     .trim();
 }
 
-// --- Sistema de Auto-Scroll Infinito por Detecção de Fim ---
+// Auto-scroll: desce até o fim, espera, sobe até o topo
 let animacaoId = null;
 let pausadoPorInteracao = false;
 let timeoutRetomada = null;
 let direcaoScroll = 1; // 1 = descendo, -1 = subindo
 let tempoPausaScroll = 0;
-let posicaoScroll = 0; // posição controlada por nós (permite valores fracionados)
+let posicaoScroll = 0; // guardo aqui porque o scrollY não aceita fração
 
 function obterScrollMaximo() {
   const alturaTotal = Math.max(
@@ -566,29 +566,29 @@ function obterScrollMaximo() {
 function iniciarAutoScrollSuave() {
   if (animacaoId) cancelAnimationFrame(animacaoId);
 
-  const velocidadeDescida = 2;   // Velocidade ao descer (igual à subida)
-  const velocidadeSubida = 2;    // Retorno ao topo
+  const velocidadeDescida = 2; // px por quadro
+  const velocidadeSubida = 2;
 
-  // Sincroniza com a posição real da página (ex.: após interação manual)
+  // continua de onde a página está
   posicaoScroll = window.scrollY;
 
   function passo() {
     if (pausadoPorInteracao) return;
 
-    // Parado por regra (ver autoScrollPermitido): fica de prontidão
+    // não pode rolar agora, fica esperando
     if (!autoScrollPermitido()) {
       precisaSincronizarScroll = true;
       animacaoId = requestAnimationFrame(passo);
       return;
     }
 
-    // Ao voltar a rolar, continua de onde a tela está, sem dar salto
+    // voltou a rolar: pega a posição atual pra não dar salto
     if (precisaSincronizarScroll) {
       posicaoScroll = window.scrollY;
       precisaSincronizarScroll = false;
     }
 
-    // Se estiver em pausa (no topo ou no fundo), decrementa o contador
+    // parado no topo ou no fundo
     if (tempoPausaScroll > 0) {
       tempoPausaScroll--;
       animacaoId = requestAnimationFrame(passo);
@@ -597,33 +597,33 @@ function iniciarAutoScrollSuave() {
 
     const maxScroll = obterScrollMaximo();
 
-    // Página sem conteúdo suficiente para rolar: apenas aguarda
+    // não tem o que rolar
     if (maxScroll <= 0) {
       animacaoId = requestAnimationFrame(passo);
       return;
     }
 
     if (direcaoScroll === 1) {
-      // Descendo
+      // descendo
       posicaoScroll += velocidadeDescida;
 
       if (posicaoScroll >= maxScroll - 1) {
         posicaoScroll = maxScroll;
         window.scrollTo(0, posicaoScroll);
-        direcaoScroll = -1;      // Chegou ao fim: passa a subir
-        tempoPausaScroll = 240;  // Pausa de ~4 segundos no fundo
+        direcaoScroll = -1;
+        tempoPausaScroll = 240; // ~4s parado no fundo
       } else {
         window.scrollTo(0, posicaoScroll);
       }
     } else {
-      // Subindo
+      // subindo
       posicaoScroll -= velocidadeSubida;
 
       if (posicaoScroll <= 0) {
         posicaoScroll = 0;
         window.scrollTo(0, 0);
-        direcaoScroll = 1;       // Chegou ao topo: passa a descer
-        tempoPausaScroll = 240;  // Pausa de ~4 segundos no topo
+        direcaoScroll = 1;
+        tempoPausaScroll = 240; // ~4s parado no topo
       } else {
         window.scrollTo(0, posicaoScroll);
       }
@@ -635,8 +635,8 @@ function iniciarAutoScrollSuave() {
   animacaoId = requestAnimationFrame(passo);
 }
 
-// Pausa temporariamente o auto-scroll se houver interação manual
-window.addEventListener("wheel", () => {
+// Alguém mexeu na tela: para o scroll e volta depois de 20s
+function pausarScrollPorInteracao() {
   pausadoPorInteracao = true;
   if (animacaoId) cancelAnimationFrame(animacaoId);
   if (timeoutRetomada) clearTimeout(timeoutRetomada);
@@ -645,15 +645,7 @@ window.addEventListener("wheel", () => {
     pausadoPorInteracao = false;
     iniciarAutoScrollSuave();
   }, 20000);
-});
+}
 
-window.addEventListener("touchstart", () => {
-  pausadoPorInteracao = true;
-  if (animacaoId) cancelAnimationFrame(animacaoId);
-  if (timeoutRetomada) clearTimeout(timeoutRetomada);
-
-  timeoutRetomada = setTimeout(() => {
-    pausadoPorInteracao = false;
-    iniciarAutoScrollSuave();
-  }, 20000);
-});
+window.addEventListener("wheel", pausarScrollPorInteracao);
+window.addEventListener("touchstart", pausarScrollPorInteracao);

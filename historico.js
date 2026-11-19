@@ -1,9 +1,4 @@
-// ============================================================
-// Aba Histórico  |  Painel de Docas
-// Mostra só os clientes FINALIZADOS do período escolhido e gera
-// o Excel com duas abas: "Detalhado" e "Resumo".
-// Os tempos vêm sempre da função calcular (cronometro.js).
-// ============================================================
+// Aba Histórico: clientes finalizados, filtros e exportação para Excel
 import { collection, deleteDoc, doc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 import { db, COLECAO, calcular, diaOperacional, fmtDuracao, fmtHora, esc, toast, pedirSenha } from "./cronometro.js";
 
@@ -24,11 +19,11 @@ const contagem = el("histContagem");
 const btnExportar = el("btnExportar");
 
 let cancelarAssinatura = null;
-let todas = [];     // clientes finalizados do período
-let visiveis = [];  // os que passam nos filtros (é o que vai para o Excel)
-let datasEscolhidas = false; // enquanto ninguém mexer nas datas, a aba abre sempre no dia atual
+let todas = []; // finalizados do período
+let visiveis = []; // o que passa nos filtros (vai pro Excel)
+let datasEscolhidas = false; // se ninguém mexeu nas datas, abre no dia atual
 
-// ---------- Monta os dados de cada cliente ----------
+// Monta os dados de cada cliente
 function linhaDe(d, id) {
   const c = calcular(d.eventos, Date.now());
   if (c.estado !== "concluido") return null;
@@ -59,7 +54,7 @@ const ordenarDoca = (a, b) => String(a).localeCompare(String(b), undefined, { nu
 const semAcento = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const diaBr = (dia) => dia.split("-").reverse().join("/");
 
-// ---------- Tela ----------
+// Tela
 function preencherOpcoes(select, rotulo, valores) {
   const atual = select.value;
   select.innerHTML = `<option value="">${rotulo}</option>` +
@@ -115,7 +110,7 @@ function desenhar() {
   mostrarMensagem(visiveis.length ? "" : "Nenhum cliente finalizado com esses filtros.");
 }
 
-// ---------- Leitura em tempo real ----------
+// Leitura em tempo real
 function desligar() {
   if (cancelarAssinatura) cancelarAssinatura();
   cancelarAssinatura = null;
@@ -162,7 +157,7 @@ filtros.doca.addEventListener("change", desenhar);
 filtros.operador.addEventListener("change", desenhar);
 filtros.cliente.addEventListener("input", desenhar);
 
-// Só lê o banco enquanto a aba está aberta
+// só fica lendo o banco com a aba aberta
 new MutationObserver(() => {
   if (el("aba-historico").hidden) {
     desligar();
@@ -172,7 +167,7 @@ new MutationObserver(() => {
   assinar();
 }).observe(el("aba-historico"), { attributes: true, attributeFilter: ["hidden"] });
 
-// ---------- Excluir registro ----------
+// Excluir registro
 corpoTabela.addEventListener("click", async (ev) => {
   const botao = ev.target.closest(".btn-excluir");
   if (!botao) return;
@@ -193,7 +188,7 @@ corpoTabela.addEventListener("click", async (ev) => {
   }
 });
 
-// ---------- Excel ----------
+// Excel
 const celDuracao = (ms) => ({ t: "n", v: ms / MS_POR_DIA, z: "[h]:mm:ss" });
 const celVolume = (v) => ({ t: "n", v, z: "0.00" });
 

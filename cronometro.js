@@ -1,12 +1,6 @@
-// ============================================================
-// Cronômetro de carregamento por cliente  |  Painel de Docas
-// Persistência: Firebase Firestore (coleção "cronometros")
-//
-// Como funciona: cada clique grava um EVENTO (inicio, pausa,
-// retomada, fim, reabrir) com horário. O estado e os tempos são
-// sempre CALCULADOS a partir dos eventos. Por isso o cronômetro
-// sobrevive a recarregar a página e funciona em vários aparelhos.
-// ============================================================
+// Cronômetro de carregamento de cada cliente (Firestore, coleção "cronometros").
+// Cada clique grava um evento com o horário e o tempo é calculado a partir deles,
+// assim não perde nada se recarregar a página e funciona em vários aparelhos.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
 import {
   initializeFirestore,
@@ -33,24 +27,24 @@ const firebaseConfig = {
   appId: "1:746323970385:web:875676c23b19508bf42b70"
 };
 
-// --- Configurações fáceis de ajustar ---
+// Configurações
 const COLECAO = "cronometros";
 const HORA_VIRADA_DIA = 4; // antes das 04:00 ainda conta como o dia anterior (turno da noite)
 const MOTIVOS_PAUSA = ["Empilhadeira", "Conferência", "Motorista", "Outro"];
 const CHAVE_OPERADORES = "darnel_operadores"; // nomes já usados neste aparelho (viram sugestões)
 const MAX_SUGESTOES = 20;
-const DOC_STATUS_DOCAS = "_docas"; // documento com as docas em manutenção, bloqueadas ou com restrição
+const DOC_STATUS_DOCAS = "_docas"; // status das docas (manutenção, bloqueada etc.)
 const TIPOS_STATUS_DOCA = {
   manutencao: "Manutenção",
   bloqueada: "Bloqueada",
   restricao: "Com restrição",
-  faturamento: "Concluído – aguardando faturamento" // card fica rosa; Iniciar travado até Liberar
+  faturamento: "Concluído – aguardando faturamento" // card rosa, só sai com Liberar
 };
-const TIPO_OPERANDO = "restricao"; // este status mostra o aviso, mas a doca continua operando
+const TIPO_OPERANDO = "restricao"; // mostra o aviso mas a doca continua operando
 
 
 const app = initializeApp(firebaseConfig);
-// Cache local: se o Wi-Fi cair, os cliques ficam guardados e sincronizam depois.
+// Cache local: se o Wi-Fi cair, os cliques sincronizam depois
 const db = initializeFirestore(app, {
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
 });
@@ -60,11 +54,11 @@ let diaAtual = null;
 let cancelarAssinatura = null;
 const registros = {}; // id do documento -> dados
 let statusDocas = {}; // doca -> { tipo, motivo, nome, t } das docas com algum status
-let totalCarregando = 0; // quantos clientes estão carregando agora (usado pelo auto-scroll)
-let leituraDoServidor = false; // já chegou a primeira leitura real do banco (não só a cópia do aparelho)
-let docasConcluidasAntes = null; // docas já concluídas na pintura anterior (para o brilho de "acabou")
+let totalCarregando = 0;
+let leituraDoServidor = false; // true depois da primeira leitura que veio do servidor
+let docasConcluidasAntes = null; // pra saber qual doca acabou de terminar
 
-// ---------- Utilidades ----------
+// Utilidades
 const agora = () => Date.now() + offsetMs;
 
 function diaOperacional() {
@@ -103,7 +97,7 @@ function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-// ---------- Cálculo dos tempos a partir dos eventos ----------
+// Cálculo dos tempos a partir dos eventos
 function calcular(eventos, tAgora) {
   const evs = [...(eventos || [])].sort((a, b) => a.t - b.t);
   const r = {
@@ -116,7 +110,7 @@ function calcular(eventos, tAgora) {
     pausas: [],
     motivoAtual: null
   };
-  let seg = null; // início do trecho "carregando" em andamento
+  let seg = null; // início do trecho carregando atual
   let pausaDesde = null;
   let motivo = null;
 
@@ -163,7 +157,7 @@ function calcular(eventos, tAgora) {
   return r;
 }
 
-// ---------- Pintura das linhas ----------
+// Pintura das linhas
 const ROTULOS = {
   iniciar: "▶ INICIAR",
   pausar: "⏸ PAUSAR",
@@ -210,7 +204,7 @@ function pintarLinha(row, t) {
   row.dataset.chave = chave;
   const c = calcular(registros[chave]?.eventos, t);
 
-  // Só reconstrói os botões quando algo mudou (preserva o foco e a lista de motivos)
+  // só refaz os botões se mudou algo, senão perde o foco e fecha os motivos
   const indisponivel = docaIndisponivel(row.dataset.doca);
   const assinatura = `${c.estado}|${c.motivoAtual || ""}|${c.fim || ""}|${indisponivel}`;
   if (row.dataset.assinatura !== assinatura) {
@@ -254,10 +248,10 @@ function pintarStatusDoca(card) {
   botao.classList.toggle("liberar", !!status);
 }
 
-// Número que conta até o valor novo (definido no app.js); sem ele, só troca o texto
+// anima o número se a função existir, senão só troca o texto
 const mostrarNumero = (el, texto) => (window.mostrarNumero ? window.mostrarNumero(el, texto) : setTexto(el, texto));
 
-// TV: faixa das docas livres (montada pelo app.js). Pinta o status e conta só as que podem receber carga.
+// Faixa das docas livres na TV: pinta o status e conta só as que podem receber carga
 function pintarFaixaLivres() {
   const faixa = document.querySelector("#painel .livres-faixa");
   if (!faixa) return;
@@ -297,7 +291,7 @@ function aplicar() {
       else if (est === "pausado") cont.pausado++;
     });
 
-    card.classList.toggle("doca-iniciada", iniciadas > 0); // a barra de progresso depende disto na TV
+    card.classList.toggle("doca-iniciada", iniciadas > 0); // barra de progresso só aparece depois disso
 
     const prog = card.querySelector(".doca-progresso");
     if (prog) {
@@ -305,7 +299,7 @@ function aplicar() {
       card.classList.toggle("doca-concluida", todas);
       if (todas) {
         concluidasAgora.add(card.dataset.doca);
-        // Brilho só quando a doca acabou de terminar (não ao abrir a página nem ao recarregar a planilha)
+        // brilho só quando terminou agora, não ao abrir a página
         if (docasConcluidasAntes && !docasConcluidasAntes.has(card.dataset.doca)) {
           card.classList.add("acabou");
           setTimeout(() => card.classList.remove("acabou"), 1800);
@@ -330,7 +324,7 @@ function aplicar() {
   pintarProgressoDia(cont);
 }
 
-// Faixa do topo: a barra mede o volume dos clientes já finalizados
+// Progresso do dia, pelo volume dos clientes finalizados
 function pintarProgressoDia(cont) {
   const faixa = document.getElementById("progressoDia");
   faixa.hidden = cont.total === 0;
@@ -347,8 +341,8 @@ function pintarProgressoDia(cont) {
   );
 }
 
-// ---------- Gravação ----------
-// Pausar e Retomar não perguntam o nome: usam quem mexeu por último neste cronômetro
+// Gravação
+// Pausar e Retomar não pedem nome, fica quem mexeu por último
 function ultimoOperador(row) {
   const eventos = [...(registros[row.dataset.chave]?.eventos || [])].sort((a, b) => a.t - b.t);
   return eventos.at(-1)?.op || "Não informado";
@@ -357,7 +351,7 @@ function ultimoOperador(row) {
 async function registrar(row, tipo, extra = {}, operador = ultimoOperador(row)) {
   const evento = { tipo, t: agora(), op: operador, ...extra };
   try {
-    // arrayUnion + merge: dois aparelhos clicando ao mesmo tempo não apagam o evento um do outro.
+    // arrayUnion + merge pra dois aparelhos não apagarem o evento um do outro
     await setDoc(
       doc(db, COLECAO, row.dataset.chave),
       {
@@ -388,8 +382,8 @@ function abrirMotivos(row) {
   row.appendChild(div);
 }
 
-// Janela com um campo só (senha ou nome). Responde o texto digitado, ou null se cancelar.
-// validar devolve a mensagem de erro, ou "" quando o texto estiver certo.
+// Janela com um campo (senha ou nome). Devolve o texto ou null se cancelar.
+// validar devolve a mensagem de erro ou "" se estiver ok.
 let janelaAberta = false;
 
 function abrirJanela({ titulo, detalhe, rotulo, tipo, inputmode, classeCampo = "", sugestoes = [], extraHtml = "", capturar, validar, validarExtra }) {
@@ -430,7 +424,7 @@ function abrirJanela({ titulo, detalhe, rotulo, tipo, inputmode, classeCampo = "
       ev.preventDefault();
       const texto = campo.value.trim();
       const problema = validar(texto);
-      // Conferência dos campos extras (ex.: motivo da doca); ela mesma põe o foco no campo certo
+      // campos extras (motivo da doca), o próprio validarExtra põe o foco
       const problemaExtra = problema ? "" : (validarExtra?.(fundo) || "");
       if (!problema && !problemaExtra) {
         capturar?.(fundo);
@@ -453,7 +447,7 @@ function abrirJanela({ titulo, detalhe, rotulo, tipo, inputmode, classeCampo = "
   });
 }
 
-// Senha de administração (usada pelo botão Modo operação, no app.js)
+// Senha de administração
 async function pedirSenha(titulo, detalhe) {
   const resposta = await abrirJanela({
     titulo,
@@ -474,7 +468,7 @@ function nomesSugeridos() {
   }
 }
 
-// Nome de quem está fazendo a ação. Responde null se cancelar.
+// Nome de quem está clicando
 const pedirNome = (acao, row) => perguntarNome({
   titulo: ROTULOS[acao],
   detalhe: `${row.dataset.cliente} · Doca ${row.dataset.doca}`
@@ -493,16 +487,16 @@ async function perguntarNome(opcoes) {
   });
   if (nome) {
     const atualizados = [nome, ...sugestoes.filter((n) => n !== nome)].slice(0, MAX_SUGESTOES);
-    try { localStorage.setItem(CHAVE_OPERADORES, JSON.stringify(atualizados)); } catch (e) { /* ok */ }
+    try { localStorage.setItem(CHAVE_OPERADORES, JSON.stringify(atualizados)); } catch (e) {}
   }
   return nome;
 }
 
-// Ações que pedem o nome de quem clicou, e o evento que cada uma grava
+// ações que pedem nome e o evento que cada uma grava
 const EVENTO_COM_NOME = { iniciar: "inicio", finalizar: "fim", reabrir: "reabrir" };
 
 document.addEventListener("click", async (ev) => {
-  // Os botões só reagem com o "Modo operação" ligado no cabeçalho (controlado pelo app.js)
+  // só funciona com o Modo operação ligado
   if (!document.body.classList.contains("modo-operacao")) return;
   const botao = ev.target.closest("[data-acao]");
   if (!botao) return;
@@ -514,7 +508,7 @@ document.addEventListener("click", async (ev) => {
   if (EVENTO_COM_NOME[acao]) {
     const nome = await pedirNome(acao, row);
     if (!nome) return;
-    // A doca pode ter ficado indisponível enquanto o nome era digitado
+    // a doca pode ter sido bloqueada enquanto digitava o nome
     if (acao === "iniciar" && docaIndisponivel(row.dataset.doca)) {
       toast("Esta doca ficou indisponível e o carregamento não foi iniciado.");
       return;
@@ -531,7 +525,7 @@ document.addEventListener("click", async (ev) => {
   }
 });
 
-// ---------- Docas em manutenção ou bloqueadas ----------
+// Status das docas
 async function gravarStatusDoca(doca, valor) {
   try {
     await setDoc(doc(db, COLECAO, DOC_STATUS_DOCAS), { docas: { [doca]: valor } }, { merge: true });
@@ -603,19 +597,19 @@ function assinarStatusDocas() {
   );
 }
 
-// ---------- Interface auxiliar ----------
+// Interface auxiliar
 function toast(msg) {
   const el = document.createElement("div");
   el.className = "toast-cron";
   el.textContent = msg;
   document.body.appendChild(el);
   setTimeout(() => {
-    el.classList.add("saindo"); // desliza para fora (cronometro.css)
+    el.classList.add("saindo");
     setTimeout(() => el.remove(), 300);
   }, 5000);
 }
 
-// ---------- Dados em tempo real ----------
+// Dados em tempo real
 function assinar() {
   if (cancelarAssinatura) cancelarAssinatura();
   Object.keys(registros).forEach((k) => delete registros[k]);
@@ -638,7 +632,7 @@ function assinar() {
   );
 }
 
-// Usa o horário do servidor, para um tablet com relógio errado não distorcer os tempos
+// Usa a hora do servidor, tablet com relógio errado bagunçava os tempos
 async function sincronizarRelogio() {
   try {
     const ref = doc(db, COLECAO, "_relogio");
@@ -659,19 +653,19 @@ async function sincronizarRelogio() {
   }
 }
 
-// ---------- Início ----------
+// Início
 assinar();
 assinarStatusDocas();
 sincronizarRelogio();
 
 setInterval(() => {
-  if (diaOperacional() !== diaAtual) assinar(); // virou o dia operacional
+  if (diaOperacional() !== diaAtual) assinar(); // virou o dia
   aplicar();
 }, 1000);
 
-// O app.js chama isto toda vez que redesenha os cards
+// usado pelo app.js
 window.Cronometro = { aplicar, carregando: () => totalCarregando, pedirSenha };
 
-// Usado pela aba Histórico (historico.js)
+// usado no Histórico
 export { db, COLECAO, calcular, diaOperacional, fmtDuracao, fmtHora, esc, toast, pedirSenha };
 aplicar();

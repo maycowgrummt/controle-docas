@@ -1,8 +1,5 @@
-/* ============================================================
-   Cronômetro de carregamento  |  complementa o style.css
-   Estados da LINHA do cliente (cores diferentes das do status da doca):
-   pendente = branco · carregando = azul · pausado = âmbar · concluído = verde
-   ============================================================ */
+/* Cronômetro. Cores da linha do cliente: pendente branco, carregando azul,
+   pausado âmbar, concluído verde */
 
 .cliente[data-doca] {
     display: flex;
@@ -20,8 +17,8 @@
     gap: 10px;
 }
 
-/* O nome ocupa o espaço que precisa; se não couber, o tempo desce para a linha de baixo.
-   Só quebra no meio da palavra quando a palavra sozinha não cabe na linha, e aí com hífen. */
+/* Nome ocupa o que precisar, se não couber o tempo desce pra linha de baixo.
+   Só quebra palavra (com hífen) quando ela sozinha não cabe. */
 .cli-nome {
     flex: 1 1 auto;
     min-width: 0;
@@ -75,7 +72,7 @@
     50%      { box-shadow: 0 0 0 4px rgba(37, 99, 235, 0); }
 }
 
-/* ----- Botões (só aparecem em ?modo=operacao) ----- */
+/* ----- Botões do cronômetro ----- */
 .cli-ctrl {
     display: none;
     gap: 8px;
@@ -299,9 +296,7 @@ body.modo-operacao .cli-ctrl {
     .doca-progresso .barra i { transition: none; }
 }
 
-/* ============================================================
-   Botão Modo operação (cabeçalho) e abas
-   ============================================================ */
+/* ----- Botão Modo operação (cabeçalho) e abas ----- */
 .btn-operacao {
     background: #334155;
     color: #F8FAFC;
@@ -377,9 +372,7 @@ body.modo-operacao .cli-ctrl {
     color: var(--text-secondary);
 }
 
-/* ============================================================
-   Aba Histórico
-   ============================================================ */
+/* ----- Aba Histórico ----- */
 .hist {
     width: 96%;
     max-width: 1800px;
@@ -503,9 +496,7 @@ body.modo-operacao .cli-ctrl {
 .hist-tabela .num { text-align: right; }
 .hist-tabela .hist-cliente { font-weight: 700; }
 
-/* ============================================================
-   Visual limpo (TV): vale só com o Modo operação desligado
-   ============================================================ */
+/* ----- TV (modo operação desligado) ----- */
 .cabecalho-direita {
     display: flex;
     align-items: center;
@@ -582,9 +573,7 @@ body:not(.modo-operacao) #painel .grupo-ocupadas { grid-template-columns: minmax
     body:not(.modo-operacao) #painel .grupo-ocupadas { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 
-/* ============================================================
-   Aparência geral (TV e tablets)
-   ============================================================ */
+/* ----- Aparência geral (TV e tablets) ----- */
 
 /* Docas em manutenção ou bloqueadas */
 .doca-status {
@@ -608,9 +597,9 @@ body:not(.modo-operacao) #painel .grupo-ocupadas { grid-template-columns: minmax
 
 .doca-manutencao .doca-status { background: #6D28D9; }
 .doca-bloqueada .doca-status { background: #334155; }
-.doca-restricao .doca-status { background: #0F766E; } /* só a faixa muda: a doca continua operando */
+.doca-restricao .doca-status { background: #0F766E; } /* só a faixa muda, a doca continua operando */
 
-/* A faixa e o ponto vêm com a cor inline do app.js; aqui a situação da doca tem prioridade */
+/* faixa e ponto vêm com cor inline, o status da doca tem prioridade */
 .doca-manutencao .card-stripe,
 .doca-manutencao .status-dot { background-color: #6D28D9 !important; box-shadow: none !important; }
 .doca-bloqueada .card-stripe,
@@ -815,7 +804,7 @@ header {
     color: #94A3B8;
 }
 
-/* Planilha sem recarga há mais de 2h30 (LIMITE_PLANILHA_ATRASADA_MIN no app.js) */
+/* Planilha sem recarga há mais de 2h30 */
 .planilha-atualizada.atrasada {
     margin-top: 2px;
     padding: 2px 10px;
@@ -894,8 +883,8 @@ body.modo-operacao .cli-pausado .btn-cron { flex: 1; }
 
 body.modo-operacao .cli-motivos { grid-column: 1 / -1; }
 
-/* Cores das docas: ocupada = azul; livre ou finalizada = verde.
-   Doca em manutenção ou bloqueada nunca fica verde. */
+/* Ocupada azul, livre ou finalizada verde.
+   Manutenção e bloqueada nunca ficam verdes. */
 :root {
     --status-warning: #2563EB;
     --status-critical: #2563EB;
@@ -907,8 +896,8 @@ body.modo-operacao .cli-motivos { grid-column: 1 / -1; }
     border-color: var(--status-free);
 }
 
-/* A cor da faixa, do ponto e do volume vem escrita no próprio card (app.js),
-   por isso a doca finalizada precisa do !important para virar verde */
+/* cor da faixa, ponto e volume vem inline no card,
+   por isso o !important pra finalizada ficar verde */
 .card.doca-concluida:not(.doca-manutencao):not(.doca-bloqueada):not(.doca-faturamento) .card-stripe {
     background-color: var(--status-free) !important;
 }
@@ -918,16 +907,14 @@ body.modo-operacao .cli-motivos { grid-column: 1 / -1; }
     box-shadow: 0 0 10px var(--status-free) !important;
 }
 
-/* Verde escuro para o texto continuar legível sobre o fundo verde */
+/* verde escuro pra ler sobre o fundo verde */
 .card.status-card-free:not(.doca-manutencao):not(.doca-bloqueada):not(.doca-faturamento) .total-valor,
 .card.doca-concluida:not(.doca-manutencao):not(.doca-bloqueada):not(.doca-faturamento) .total-topo,
 .card.doca-concluida:not(.doca-manutencao):not(.doca-bloqueada):not(.doca-faturamento) .total-valor,
 .card.doca-concluida:not(.doca-manutencao):not(.doca-bloqueada):not(.doca-faturamento) .doca-progresso.completo {
     color: #14532D !important;
 }
-/* ============================================================
-   Acabamento visual (aprovado na prévia de 10/11/2026)
-   ============================================================ */
+/* ----- Acabamento visual ----- */
 
 /* Fundo mais profundo, com uma luz suave no topo */
 :root { --bg-body: #0E1626; }
@@ -1042,7 +1029,7 @@ body:not(.modo-operacao) .livres-faixa {
     transition: background-color 0.7s ease, border-color 0.7s ease, box-shadow 0.7s ease, color 0.7s ease, transform 0.2s ease;
 }
 
-/* Brilho rápido quando o último cliente da doca é finalizado (classe posta pelo cronometro.js) */
+/* Brilho quando o último cliente da doca é finalizado */
 .card.acabou { animation: doca-acabou 1.6s ease-out; }
 
 @keyframes doca-acabou {
@@ -1051,7 +1038,7 @@ body:not(.modo-operacao) .livres-faixa {
     100% { transform: scale(1);     box-shadow: 0 0 0 22px rgba(34, 197, 94, 0); }
 }
 
-/* Cards entram um a um quando a planilha é desenhada (classe posta pelo app.js) */
+/* Cards entram um a um ao desenhar a planilha */
 .card.entrando,
 .livres-faixa.entrando {
     animation: card-entra 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -1102,8 +1089,8 @@ body:not(.modo-operacao) .livres-faixa {
     .card.acabou, .card.entrando, .livres-faixa.entrando, .esq-card, .toast-cron, .toast-cron.saindo { animation: none; }
 }
 
-/* Concluído – aguardando faturamento: o card inteiro fica rosa até alguém clicar em Liberar.
-   As regras de verde acima ignoram esta doca (:not(.doca-faturamento)). */
+/* Aguardando faturamento: card todo rosa até clicarem em Liberar.
+   As regras de verde lá em cima já pulam essa (:not(.doca-faturamento)). */
 .card.doca-faturamento {
     background: #FCE7F3;
     border-color: #DB2777;
