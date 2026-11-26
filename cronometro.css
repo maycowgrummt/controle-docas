@@ -1223,6 +1223,7 @@ body:not(.modo-operacao) .livres-faixa {
 .btn-ag.mini     { min-height: 22px; padding: 0 6px; font-size: 0.7rem; color: #64748B; }
 .btn-ag:focus-visible { outline: 3px solid #0F172A; outline-offset: 2px; }
 .ag-barra .btn-ag.grande { margin-left: auto; }
+.ag-barra .btn-ag.grande + .btn-ag.grande { margin-left: 0; }
 
 .ag-resumo {
     display: grid;

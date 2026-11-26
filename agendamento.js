@@ -280,7 +280,7 @@ function desenharAgenda(itens, t) {
       <button type="button" class="btn-ag" data-ag-dia="-1">‹ Anterior</button>
       <button type="button" class="btn-ag" data-ag-dia="0">Hoje</button>
       <button type="button" class="btn-ag" data-ag-dia="1">Próximo ›</button>
-      <button type="button" class="btn-ag" data-ag-planilha>Planilha da portaria</button>
+      <button type="button" class="btn-ag verde grande" data-ag-planilha>⬇ Planilha da portaria</button>
       <button type="button" class="btn-ag azul grande" data-ag-novo="agenda">+ Novo agendamento</button>
     </div>
     ${resumo}
