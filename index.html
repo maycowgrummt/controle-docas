@@ -43,6 +43,7 @@
     <!-- Abas -->
     <nav class="abas" role="tablist" aria-label="Seções do painel">
         <button type="button" class="aba-btn ativa" data-aba="painel" role="tab" aria-selected="true">Painel</button>
+        <button type="button" class="aba-btn" data-aba="agendamento" role="tab" aria-selected="false">Agendamento</button>
         <button type="button" class="aba-btn" data-aba="historico" role="tab" aria-selected="false">Histórico</button>
         <button type="button" class="aba-btn" data-aba="indicadores" role="tab" aria-selected="false" hidden>Indicadores</button>
     </nav>
@@ -55,6 +56,18 @@
         <div class="progresso-barra" role="progressbar" aria-label="Volume carregado no dia" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
         <span class="progresso-percentual"></span>
         <span class="progresso-resumo"></span>
+    </section>
+
+    <!-- Pátio: fila e próximas chegadas -->
+    <section id="patioTv" class="patio-tv" hidden>
+        <div class="patio-bloco">
+            <span class="patio-titulo">Pátio <b id="patioQtd">0</b> aguardando <small id="patioEspera"></small></span>
+            <div id="patioFila" class="patio-lista"></div>
+        </div>
+        <div class="patio-bloco">
+            <span class="patio-titulo">Próximas chegadas</span>
+            <div id="patioProximas" class="patio-lista"></div>
+        </div>
     </section>
 
     <!-- Indicadores -->
@@ -111,6 +124,22 @@
 
     </div>
 
+    <div id="aba-agendamento" class="aba" hidden>
+        <section class="ag">
+            <div class="ag-topo">
+                <nav class="ag-partes" role="tablist" aria-label="Partes do agendamento">
+                    <button type="button" data-parte="agenda" role="tab">Agenda</button>
+                    <button type="button" data-parte="portaria" role="tab">Chegadas</button>
+                    <button type="button" data-parte="liberacao" role="tab">Liberação</button>
+                    <button type="button" data-parte="docas" role="tab">Docas</button>
+                </nav>
+                <input type="search" id="agBusca" class="ag-busca" placeholder="Buscar placa, motorista ou pedido">
+            </div>
+            <p id="agMensagem" class="ag-mensagem" hidden></p>
+            <div id="agConteudo"></div>
+        </section>
+    </div>
+
     <div id="aba-historico" class="aba" hidden>
         <section class="hist">
             <div class="hist-filtros">
@@ -153,5 +182,6 @@
     <script src="app.js"></script>
     <script type="module" src="cronometro.js"></script>
     <script type="module" src="historico.js"></script>
+    <script type="module" src="agendamento.js"></script>
 </body>
 </html>

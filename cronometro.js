@@ -485,11 +485,13 @@ async function perguntarNome(opcoes) {
     sugestoes,
     validar: (texto) => (/\p{L}/u.test(texto) ? "" : "Digite o nome da pessoa, com letras.")
   });
-  if (nome) {
-    const atualizados = [nome, ...sugestoes.filter((n) => n !== nome)].slice(0, MAX_SUGESTOES);
-    try { localStorage.setItem(CHAVE_OPERADORES, JSON.stringify(atualizados)); } catch (e) {}
-  }
+  if (nome) guardarNome(nome);
   return nome;
+}
+
+function guardarNome(nome) {
+  const atualizados = [nome, ...nomesSugeridos().filter((n) => n !== nome)].slice(0, MAX_SUGESTOES);
+  try { localStorage.setItem(CHAVE_OPERADORES, JSON.stringify(atualizados)); } catch (e) {}
 }
 
 // ações que pedem nome e o evento que cada uma grava
@@ -666,6 +668,9 @@ setInterval(() => {
 // usado pelo app.js
 window.Cronometro = { aplicar, carregando: () => totalCarregando, pedirSenha };
 
-// usado no Histórico
-export { db, COLECAO, calcular, diaOperacional, fmtDuracao, fmtHora, esc, toast, pedirSenha };
+// usado no Histórico e no Agendamento
+export {
+  db, COLECAO, calcular, diaOperacional, fmtDuracao, fmtHora, esc, toast, pedirSenha,
+  agora, perguntarNome, nomesSugeridos, guardarNome, docaIndisponivel, TIPOS_STATUS_DOCA
+};
 aplicar();

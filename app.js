@@ -534,6 +534,7 @@ function gerarPainel(dados) {
 
   // pinta os cronômetros nos cards novos
   if (window.Cronometro) window.Cronometro.aplicar();
+  if (window.Agendamento) window.Agendamento.pintarDocas();
 
   // o scroll confere sozinho se pode rolar
   setTimeout(iniciarAutoScrollSuave, 1000);
