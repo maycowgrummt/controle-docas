@@ -44,6 +44,7 @@
     <nav class="abas" role="tablist" aria-label="Seções do painel">
         <button type="button" class="aba-btn ativa" data-aba="painel" role="tab" aria-selected="true">Painel</button>
         <button type="button" class="aba-btn" data-aba="agendamento" role="tab" aria-selected="false">Agendamento</button>
+        <button type="button" class="aba-btn" data-aba="expedicao" role="tab" aria-selected="false">Expedição</button>
         <button type="button" class="aba-btn" data-aba="historico" role="tab" aria-selected="false">Histórico</button>
         <button type="button" class="aba-btn" data-aba="indicadores" role="tab" aria-selected="false" hidden>Indicadores</button>
     </nav>
@@ -140,6 +141,21 @@
         </section>
     </div>
 
+    <div id="aba-expedicao" class="aba" hidden>
+        <!-- campo de leitura sempre visível no topo (coletor ou teclado) -->
+        <div class="exp-leitor">
+            <input id="expScan" class="exp-scan" inputmode="none" autocomplete="off" placeholder="Bipe a carga, o pedido ou a linha…" aria-label="Código lido">
+            <button type="button" id="expTeclado" class="btn-ag grande">Teclado</button>
+            <button type="button" id="expCamera" class="btn-ag grande">Câmera</button>
+            <label class="exp-conferente">Conferente <input id="expConferente" maxlength="40" autocomplete="off" placeholder="Seu nome"></label>
+        </div>
+        <div id="expRetorno" class="exp-retorno" role="status" aria-live="assertive" hidden></div>
+        <section class="exp">
+            <p id="expMensagem" class="ag-mensagem" hidden></p>
+            <div id="expApp"></div>
+        </section>
+    </div>
+
     <div id="aba-historico" class="aba" hidden>
         <section class="hist">
             <div class="hist-filtros">
@@ -179,9 +195,13 @@
         <p>Controle de Docas &bull; Desenvolvido por Maycow Grummt &bull; Darnel Group &copy; 2026</p>
     </footer>
 
+    <!-- folha A4 da expedição, só aparece na impressão -->
+    <div id="expImpressao"></div>
+
     <script src="app.js"></script>
     <script type="module" src="cronometro.js"></script>
     <script type="module" src="historico.js"></script>
     <script type="module" src="agendamento.js"></script>
+    <script type="module" src="expedicao.js"></script>
 </body>
 </html>
