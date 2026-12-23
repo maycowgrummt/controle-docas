@@ -45,7 +45,16 @@ export function lerAba(ws) {
     if (!col) return;
     const v = (k) => (col[k] >= 0 ? linha[col[k]] : "");
     const carga = String(v("carga")).trim();
-    if (!carga || semAcento(v("cif")) !== "CIF") return;
+    if (!carga) return;
+    const cif = semAcento(v("cif"));
+    if (cif !== "CIF") {
+      // linha com as colunas deslocadas: o "CIF" caiu uma ou duas casas ao lado.
+      // Entra só o número da carga, marcado para conferir; os outros valores estariam trocados.
+      const vizinhos = [-2, -1, 1, 2].map((d) => semAcento(linha[col.cif + d]));
+      if (cif === "FOB" || !vizinhos.includes("CIF") || vizinhos.includes("FOB") || !/^\d+$/.test(carga)) return;
+      cargas.push({ bloco, carga, desalinhada: true, cubagem: 0, pedidos: 0, peso: 0, comentarios: "", uf: "", transportadora: "", doca: "" });
+      return;
+    }
     cargas.push({
       bloco,
       carga,
