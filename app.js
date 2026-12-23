@@ -102,8 +102,8 @@ btnModoOperacao.addEventListener("click", async () => {
     console.warn("Não foi possível salvar o modo:", e);
   }
   aplicarModoOperacao();
-  // desligado não tem abas, volta pro Painel
-  if (!modoOperacao) mostrarAba("painel");
+  // desligado não tem abas: fica na CIF se estiver nela, senão volta pro Painel
+  if (!modoOperacao) mostrarAba(abaAtual === "cif" ? "cif" : "painel");
 });
 
 aplicarModoOperacao();
