@@ -14,6 +14,16 @@ export function numero(v) {
   return parseFloat(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t) || 0;
 }
 
+// hora no Excel vem como fração do dia (0,2708 = 06:30); texto "06:30" também vale
+export function horaDaCelula(v) {
+  if (typeof v === "number" && v >= 0 && v < 1) {
+    const min = Math.round(v * 24 * 60);
+    return `${pad(Math.floor(min / 60) % 24)}:${pad(min % 60)}`;
+  }
+  const m = /^(\d{1,2}):(\d{2})/.exec(String(v ?? "").trim());
+  return m ? `${pad(m[1])}:${m[2]}` : "";
+}
+
 // abas visíveis com nome de dia ("23", "02", "16.")
 export function abasDeDia(wb) {
   return wb.SheetNames
@@ -35,7 +45,8 @@ export function lerAba(ws) {
       const pos = (nome) => textos.indexOf(nome);
       col = {
         carga: pos("CARGA"), cubagem: pos("CUBAGEM"), pedidos: pos("PEDIDOS"), peso: pos("PESO"),
-        comentarios: pos("COMENTARIOS"), uf: pos("UF"), transportadora: pos("TRANSPORTADORA"), cif: pos("CIF/FOB"), doca: pos("DOCA")
+        comentarios: pos("COMENTARIOS"), uf: pos("UF"), transportadora: pos("TRANSPORTADORA"), cif: pos("CIF/FOB"), doca: pos("DOCA"),
+        status: pos("STATUS"), inicio: pos("INICIO")  // o primeiro INÍCIO é o da operação; o do faturamento vem depois
       };
       // título do bloco fica logo acima do cabeçalho ("CARGAS EM ATRASO")
       const titulo = [linhas[i - 1], linhas[i - 2]].map((l) => semAcento((l || []).find((c) => String(c).trim()))).find(Boolean) || "";
@@ -46,13 +57,14 @@ export function lerAba(ws) {
     const v = (k) => (col[k] >= 0 ? linha[col[k]] : "");
     const carga = String(v("carga")).trim();
     if (!carga) return;
+    const andamento = { status: String(v("status")).trim(), inicio: horaDaCelula(v("inicio")) };
     const cif = semAcento(v("cif"));
     if (cif !== "CIF") {
       // linha com as colunas deslocadas: o "CIF" caiu uma ou duas casas ao lado.
       // Entra só o número da carga, marcado para conferir; os outros valores estariam trocados.
       const vizinhos = [-2, -1, 1, 2].map((d) => semAcento(linha[col.cif + d]));
       if (cif === "FOB" || !vizinhos.includes("CIF") || vizinhos.includes("FOB") || !/^\d+$/.test(carga)) return;
-      cargas.push({ bloco, carga, desalinhada: true, cubagem: 0, pedidos: 0, peso: 0, comentarios: "", uf: "", transportadora: "", doca: "" });
+      cargas.push({ bloco, carga, desalinhada: true, cubagem: 0, pedidos: 0, peso: 0, comentarios: "", uf: "", transportadora: "", doca: "", ...andamento });
       return;
     }
     cargas.push({
@@ -64,7 +76,8 @@ export function lerAba(ws) {
       comentarios: String(v("comentarios")).trim(),
       uf: String(v("uf")).trim(),
       transportadora: String(v("transportadora")).trim(),
-      doca: String(v("doca")).trim()
+      doca: String(v("doca")).trim(),
+      ...andamento
     });
   });
   return cargas;

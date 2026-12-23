@@ -19,6 +19,24 @@ const ordemDoca = (d) => Number((/(\d+)/.exec(d) || [])[1]) || 999;
 const comentarioCurto = (c) => String(c).replace(/^\s*\d{1,2}\/\d{1,2}(\/\d{0,4})?\s*/, "").trim();
 const tagBloco = (c) => BLOCOS[c.bloco]?.nome ? ` <span class="cif-tag ${c.bloco}">${BLOCOS[c.bloco].nome}</span>` : "";
 
+// status da coluna STATUS da planilha, com a cor de cada situação
+const semAcento = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim();
+function classeStatus(s) {
+  const t = semAcento(s);
+  if (t.includes("FINALIZ")) return "finalizado";
+  if (t.includes("CARREGANDO")) return "carregando";
+  if (t.includes("DOCA")) return "na-doca";
+  if (t.includes("AGUARD")) return "aguardando";
+  return "outro";
+}
+const finalizada = (c) => classeStatus(c.status) === "finalizado";
+
+function pilulaStatus(c, grande = false) {
+  if (!c.status) return grande ? "" : `<span class="cif-status vazio">—</span>`;
+  const desde = c.inicio && classeStatus(c.status) === "carregando" ? ` <small>desde ${esc(c.inicio)}</small>` : "";
+  return `<span class="cif-status ${classeStatus(c.status)} ${grande ? "grande" : ""}">${esc(c.status)}${desde}</span>`;
+}
+
 const ICONE_ALERTA = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>`;
 
 // Faixa vermelha no topo com um cartão grande por carga atrasada, para ler de longe na TV
@@ -26,6 +44,7 @@ function faixaAtrasos(atrasos) {
   if (!atrasos.length) return "";
   const cartao = (c) => `<div class="cif-atraso-card">
     <div class="cif-atraso-num"><b>${esc(c.carga)}</b>${c.doca ? `<span class="cif-doca">${esc(docaCurta(c.doca))}</span>` : ""}</div>
+    ${pilulaStatus(c, true)}
     ${c.desalinhada
       ? `<span class="cif-conferir">Linha desalinhada na planilha: conferir</span>`
       : `<span class="cif-atraso-transp">${c.transportadora ? esc(c.transportadora) : "Transportadora a definir"}${c.uf ? ` · ${esc(c.uf)}` : ""}</span>
@@ -38,11 +57,12 @@ function faixaAtrasos(atrasos) {
 }
 
 const linha = (c) => c.desalinhada
-  ? `<tr class="cif-${c.bloco}">
+  ? `<tr class="cif-${c.bloco}${finalizada(c) ? " cif-ok" : ""}">
       <td><b>${esc(c.carga)}</b>${tagBloco(c)}</td>
       <td colspan="7"><span class="cif-conferir">Linha desalinhada na planilha: conferir os dados desta carga</span></td>
+      <td>${pilulaStatus(c)}</td>
     </tr>`
-  : `<tr class="cif-${c.bloco}">
+  : `<tr class="cif-${c.bloco}${finalizada(c) ? " cif-ok" : ""}">
       <td><b>${esc(c.carga)}</b>${tagBloco(c)}</td>
       <td class="n">${fmt(c.cubagem, 2)}</td>
       <td class="n">${fmt(c.pedidos, 0)}</td>
@@ -51,6 +71,7 @@ const linha = (c) => c.desalinhada
       <td>${esc(c.uf)}</td>
       <td>${c.transportadora ? esc(c.transportadora) : `<span class="cif-sem">A definir</span>`}</td>
       <td><span class="cif-doca">${esc(docaCurta(c.doca))}</span></td>
+      <td>${pilulaStatus(c)}</td>
     </tr>`;
 
 // p = documento publicado; hoje = AAAA-MM-DD
@@ -63,7 +84,8 @@ export function htmlProgramacao(p, hoje) {
   const soma = (k) => cargas.reduce((s, c) => s + (c[k] || 0), 0);
   const [ano, mes, dia] = p.dia.split("-");
   const transportadoras = new Set(cargas.map((c) => c.transportadora).filter(Boolean)).size;
-  const atrasos = cargas.filter((c) => c.bloco === "atraso");
+  // atrasada que já finalizou sai do alerta, mas continua na tabela com a etiqueta
+  const atrasos = cargas.filter((c) => c.bloco === "atraso" && !finalizada(c));
   const hora = new Date(p.carregadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: FUSO });
 
   return `
@@ -85,7 +107,7 @@ export function htmlProgramacao(p, hoje) {
     <table class="cif-tabela">
       <thead><tr>
         <th>Carga</th><th class="n">Cubagem</th><th class="n">Pedidos</th><th class="n">Peso</th>
-        <th>Comentários</th><th>UF</th><th>Transportadora</th><th>Doca</th>
+        <th>Comentários</th><th>UF</th><th>Transportadora</th><th>Doca</th><th>Status</th>
       </tr></thead>
       <tbody>${cargas.map(linha).join("")}</tbody>
     </table>` : `<p class="cif-vazio">Nenhuma carga CIF nesta programação.</p>`}`;
