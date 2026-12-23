@@ -1967,3 +1967,125 @@ footer.rodape {
     .rodape-conteudo { flex-direction: column; gap: 3px; }
     .rodape-ponto { display: none; }
 }
+
+/* ----- Programação CIF (tela da TV) ----- */
+.cif {
+    width: 96%;
+    max-width: 1800px;
+    margin: 18px auto 0;
+    padding: 16px 20px;
+    background: #FFFFFF;
+    color: #0F172A;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+}
+
+.cif-barra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.cif-barra label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #475569;
+}
+
+.cif-barra select {
+    min-height: 46px;
+    min-width: 160px;
+    padding: 4px 10px;
+    border: 1px solid #94A3B8;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 0.95rem;
+}
+
+.cif-arquivo { align-self: center; font-size: 0.8rem; color: #64748B; }
+body:not(.modo-operacao) .cif-barra { display: none; }
+
+.cif-topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.cif-topo h2 { font-size: clamp(1.4rem, 2.4vw, 2.2rem); font-weight: 800; }
+.cif-topo h2 span { color: #2563EB; }
+.cif-topo small { font-size: 0.95rem; color: #64748B; }
+
+.cif-aviso {
+    margin-top: 10px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: #FEF3C7;
+    color: #92400E;
+    font-weight: 800;
+}
+
+.cif-kpis {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin: 14px 0;
+}
+
+.cif-kpis div { padding: 10px 16px; border-radius: 10px; background: #F1F5F9; }
+.cif-kpis span { display: block; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; color: #475569; }
+.cif-kpis b { font-size: clamp(1.3rem, 2vw, 2rem); font-weight: 800; }
+
+.cif-tabela { width: 100%; border-collapse: collapse; font-size: clamp(0.95rem, 1.15vw, 1.25rem); }
+
+.cif-tabela th {
+    position: sticky;
+    top: 0;
+    padding: 10px 12px;
+    background: #0F172A;
+    color: #FFFFFF;
+    text-align: left;
+    font-size: 0.8em;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.cif-tabela td { padding: 10px 12px; border-bottom: 1px solid #E2E8F0; vertical-align: middle; }
+.cif-tabela tbody tr:nth-child(even) td { background: #F8FAFC; }
+.cif-tabela .n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cif-tabela tr.cif-atraso td { background: #FEF2F2; }
+.cif-coment { color: #334155; }
+
+.cif-doca {
+    display: inline-block;
+    min-width: 2.6em;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: #2563EB;
+    color: #FFFFFF;
+    font-weight: 800;
+    text-align: center;
+}
+
+.cif-tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 0.7em;
+    font-weight: 800;
+    text-transform: uppercase;
+    vertical-align: middle;
+}
+
+.cif-tag.atraso { background: #DC2626; color: #FFFFFF; }
+.cif-tag.extra { background: #EDE9FE; color: #6D28D9; }
+.cif-tag.frigorifico { background: #CFFAFE; color: #0E7490; }
+.cif-sem { color: #B45309; font-weight: 700; }
+.cif-vazio { padding: 40px 0; text-align: center; color: #64748B; font-size: 1.1rem; }
+
+@media (max-width: 900px) {
+    .cif-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cif-tabela { display: block; overflow-x: auto; }
+}

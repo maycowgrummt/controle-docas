@@ -120,19 +120,37 @@ function mostrarAba(nome) {
   });
   window.scrollTo(0, 0);
   precisaSincronizarScroll = true;
+  telaDesde = Date.now();
+  cicloCompleto = false;
 }
 
 document.querySelectorAll(".aba-btn").forEach((b) => {
   b.addEventListener("click", () => mostrarAba(b.dataset.aba));
 });
 
-// Auto-scroll da TV: só na aba Painel e com o modo operação desligado
+// Auto-scroll da TV: só no Painel e na Programação CIF, com o modo operação desligado
 // true = para de rolar enquanto tiver cliente carregando
 const PARAR_SCROLL_COM_CARREGAMENTO = false;
 
+// TV alterna entre o Painel e a Programação CIF (programacao.js), sempre com a página no topo
+const TEMPO_MIN_PAINEL_MS = 60000;
+const TEMPO_MIN_CIF_MS = 30000;
+let telaDesde = Date.now();
+let cicloCompleto = false; // já desceu e voltou ao topo nesta tela
+
+function trocarTelaTv() {
+  if (modoOperacao) return false;
+  const minimo = abaAtual === "cif" ? TEMPO_MIN_CIF_MS : TEMPO_MIN_PAINEL_MS;
+  if (Date.now() - telaDesde < minimo) return false;
+  const proxima = abaAtual === "painel" ? "cif" : "painel";
+  if (proxima === "cif" && !window.Programacao?.temDadosDeHoje()) return false;
+  mostrarAba(proxima);
+  return true;
+}
+
 function autoScrollPermitido() {
   if (modoOperacao) return false;
-  if (abaAtual !== "painel") return false;
+  if (abaAtual !== "painel" && abaAtual !== "cif") return false;
   if (PARAR_SCROLL_COM_CARREGAMENTO && window.Cronometro && window.Cronometro.carregando() > 0) return false;
   return true;
 }
@@ -589,6 +607,14 @@ function iniciarAutoScrollSuave() {
       precisaSincronizarScroll = false;
     }
 
+    // no topo depois de uma volta completa: hora de trocar de tela
+    if (cicloCompleto && posicaoScroll === 0 && trocarTelaTv()) {
+      direcaoScroll = 1;
+      tempoPausaScroll = 240;
+      animacaoId = requestAnimationFrame(passo);
+      return;
+    }
+
     // parado no topo ou no fundo
     if (tempoPausaScroll > 0) {
       tempoPausaScroll--;
@@ -600,6 +626,7 @@ function iniciarAutoScrollSuave() {
 
     // não tem o que rolar
     if (maxScroll <= 0) {
+      trocarTelaTv();
       animacaoId = requestAnimationFrame(passo);
       return;
     }
@@ -625,6 +652,7 @@ function iniciarAutoScrollSuave() {
         window.scrollTo(0, 0);
         direcaoScroll = 1;
         tempoPausaScroll = 240; // ~4s parado no topo
+        cicloCompleto = true;
       } else {
         window.scrollTo(0, posicaoScroll);
       }
