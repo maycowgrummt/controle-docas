@@ -103,10 +103,26 @@ btnModoOperacao.addEventListener("click", async () => {
   }
   aplicarModoOperacao();
   // desligado não tem abas: fica na CIF se estiver nela, senão volta pro Painel
-  if (!modoOperacao) mostrarAba(abaAtual === "cif" ? "cif" : "painel");
+  if (!modoOperacao) {
+    const telaTv = abaAtual === "cif" ? "cif" : "painel";
+    try {
+      localStorage.setItem(CHAVE_TELA_TV, telaTv);
+    } catch (e) {
+      console.warn("Não foi possível salvar a tela:", e);
+    }
+    mostrarAba(telaTv);
+  }
 });
 
 aplicarModoOperacao();
+
+// cada TV fica na tela que deixaram nela (Painel ou Programação CIF), mesmo depois de recarregar
+const CHAVE_TELA_TV = "darnel_tela_tv";
+try {
+  if (!modoOperacao && localStorage.getItem(CHAVE_TELA_TV) === "cif") mostrarAba("cif");
+} catch (e) {
+  console.warn("Não foi possível ler a tela salva:", e);
+}
 
 function mostrarAba(nome) {
   abaAtual = nome;
@@ -120,8 +136,6 @@ function mostrarAba(nome) {
   });
   window.scrollTo(0, 0);
   precisaSincronizarScroll = true;
-  telaDesde = Date.now();
-  cicloCompleto = false;
 }
 
 document.querySelectorAll(".aba-btn").forEach((b) => {
@@ -131,22 +145,6 @@ document.querySelectorAll(".aba-btn").forEach((b) => {
 // Auto-scroll da TV: só no Painel e na Programação CIF, com o modo operação desligado
 // true = para de rolar enquanto tiver cliente carregando
 const PARAR_SCROLL_COM_CARREGAMENTO = false;
-
-// TV alterna entre o Painel e a Programação CIF (programacao.js), sempre com a página no topo
-const TEMPO_MIN_PAINEL_MS = 60000;
-const TEMPO_MIN_CIF_MS = 30000;
-let telaDesde = Date.now();
-let cicloCompleto = false; // já desceu e voltou ao topo nesta tela
-
-function trocarTelaTv() {
-  if (modoOperacao) return false;
-  const minimo = abaAtual === "cif" ? TEMPO_MIN_CIF_MS : TEMPO_MIN_PAINEL_MS;
-  if (Date.now() - telaDesde < minimo) return false;
-  const proxima = abaAtual === "painel" ? "cif" : "painel";
-  if (proxima === "cif" && !window.Programacao?.temDadosDeHoje()) return false;
-  mostrarAba(proxima);
-  return true;
-}
 
 function autoScrollPermitido() {
   if (modoOperacao) return false;
@@ -607,14 +605,6 @@ function iniciarAutoScrollSuave() {
       precisaSincronizarScroll = false;
     }
 
-    // no topo depois de uma volta completa: hora de trocar de tela
-    if (cicloCompleto && posicaoScroll === 0 && trocarTelaTv()) {
-      direcaoScroll = 1;
-      tempoPausaScroll = 240;
-      animacaoId = requestAnimationFrame(passo);
-      return;
-    }
-
     // parado no topo ou no fundo
     if (tempoPausaScroll > 0) {
       tempoPausaScroll--;
@@ -626,7 +616,6 @@ function iniciarAutoScrollSuave() {
 
     // não tem o que rolar
     if (maxScroll <= 0) {
-      trocarTelaTv();
       animacaoId = requestAnimationFrame(passo);
       return;
     }
@@ -652,7 +641,6 @@ function iniciarAutoScrollSuave() {
         window.scrollTo(0, 0);
         direcaoScroll = 1;
         tempoPausaScroll = 240; // ~4s parado no topo
-        cicloCompleto = true;
       } else {
         window.scrollTo(0, posicaoScroll);
       }
