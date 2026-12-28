@@ -2188,3 +2188,20 @@ body:not(.modo-operacao) .cif-barra { display: none; }
 .cif-tabela tr.cif-atraso.cif-ok td,
 .cif-tabela tbody tr.cif-atraso.cif-ok:nth-child(even) td { background: #F0FDF4; font-weight: 400; }
 .cif-tabela tr.cif-atraso.cif-ok td:first-child { border-left-color: #16A34A; }
+
+/* Cargas paletizadas, abaixo da tabela CIF */
+.cif-pal-topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 16px;
+    margin: 28px 0 10px;
+    padding-top: 18px;
+    border-top: 3px solid #E2E8F0;
+}
+.cif-pal-topo h3 { font-size: clamp(1.2rem, 2vw, 1.8rem); font-weight: 800; color: #C2410C; }
+.cif-pal-topo span { font-size: 1rem; font-weight: 700; color: #475569; }
+.cif-pal th { background: #9A3412; }
+.cif-notas { max-width: 16em; }
+.cif-notas b { display: inline-block; margin-right: 8px; white-space: nowrap; }
+.cif-pal tr.cif-ok td { color: #64748B; }

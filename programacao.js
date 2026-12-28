@@ -1,8 +1,8 @@
 // Aba Programação CIF: lê a planilha de programação diária (uma aba por dia) e mostra na TV só as cargas CIF.
-// Quem carrega a planilha grava no Firebase; a TV recebe sozinha e alterna com o Painel (app.js).
+// Quem carrega a planilha grava no Firebase; a TV recebe sozinha. Inclui as cargas paletizadas.
 import { doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 import { db, agora, esc, toast } from "./cronometro.js";
-import { abasDeDia, lerAba, dataDoDia } from "./programacao-leitura.js";
+import { abasDeDia, lerAba, lerPaletizadas, dataDoDia } from "./programacao-leitura.js";
 import { htmlProgramacao } from "./programacao-tela.js";
 
 const COLECAO_PROG = "programacao";
@@ -42,10 +42,11 @@ async function publicar(nomeAba) {
   const { nome, wb, abas } = arquivoAberto;
   const aba = abas.find((a) => a.nome === nomeAba);
   const cargas = lerAba(wb.Sheets[nomeAba]);
-  const dados = { dia: dataDoDia(nome, aba.dia, hojeIso()), aba: nomeAba, arquivo: nome, carregadoEm: agora(), cargas };
+  const paletizadas = lerPaletizadas(wb.Sheets[nomeAba]);
+  const dados = { dia: dataDoDia(nome, aba.dia, hojeIso()), aba: nomeAba, arquivo: nome, carregadoEm: agora(), cargas, paletizadas };
   try {
     await setDoc(doc(db, COLECAO_PROG, DOC_ATUAL), dados);
-    toast(`Programação do dia ${pad(aba.dia)} publicada: ${cargas.length} carga(s) CIF.`);
+    toast(`Programação do dia ${pad(aba.dia)} publicada: ${cargas.length} carga(s) CIF e ${paletizadas.length} paletizada(s).`);
   } catch (e) {
     console.error("Erro ao publicar a programação:", e);
     toast(e.code === "permission-denied"
@@ -100,7 +101,7 @@ desenhar();
 // virou o dia: atualiza o aviso de "não é a de hoje"
 setInterval(desenhar, 60000);
 
-// usado pelo app.js para decidir se a TV alterna para esta tela
+// diz se já tem a programação de hoje publicada
 window.Programacao = {
   temDadosDeHoje: () => !!programacao && programacao.dia === hojeIso() && (programacao.cargas || []).length > 0
 };

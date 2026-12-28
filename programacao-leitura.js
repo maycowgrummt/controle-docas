@@ -41,6 +41,8 @@ export function lerAba(ws) {
 
   linhas.forEach((linha, i) => {
     const textos = linha.map(semAcento);
+    // bloco das paletizadas tem outro formato, é lido pelo lerPaletizadas
+    if (ehCabecalhoPaletizadas(textos)) { col = null; return; }
     if (textos.includes("CARGA") && textos.includes("CIF/FOB")) {
       const pos = (nome) => textos.indexOf(nome);
       col = {
@@ -81,6 +83,59 @@ export function lerAba(ws) {
     });
   });
   return cargas;
+}
+
+const ehCabecalhoPaletizadas = (textos) => textos.includes("NOTA") && textos.includes("CLIENTE");
+
+// hora do Excel vira "HH:MM"; texto ("Previsão 13:30") fica como está
+function horaOuTexto(v) {
+  if (typeof v === "number") return v >= 0 && v < 1 ? horaDaCelula(v) : "";
+  return String(v ?? "").trim();
+}
+
+// Cargas paletizadas: cabeçalho com NOTA e CLIENTE, uma entrega por grupo de linhas.
+// Uma entrega com várias notas tem cliente, transportadora etc. mesclados nas linhas de baixo.
+// Não tem CIF/FOB nem STATUS: entram todas, e o status sai de Chegada/Placa/Início/Término.
+export function lerPaletizadas(ws) {
+  const linhas = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "", blankrows: true });
+  const entregas = [];
+  let col = null;
+  let atual = null;
+
+  linhas.forEach((linha, i) => {
+    const textos = linha.map(semAcento);
+    if (ehCabecalhoPaletizadas(textos)) {
+      const pos = (nome) => textos.indexOf(nome);
+      col = {
+        nota: pos("NOTA"), cliente: pos("CLIENTE"), transportadora: pos("TRANSPORTADORA"), obs: pos("OBS."),
+        chegada: pos("CHEGADA"), placa: pos("PLACA"), inicio: pos("INICIO"), termino: pos("TERMINO"), paletes: pos("PALETES")
+      };
+      atual = null;
+      return;
+    }
+    if (!col) return;
+    // bloco termina na primeira linha vazia
+    if (!linha.some((c) => String(c).trim())) { col = null; atual = null; return; }
+    const v = (k) => (col[k] >= 0 ? linha[col[k]] : "");
+    const nota = String(v("nota")).trim();
+    const cliente = String(v("cliente")).trim();
+    if (!nota && !cliente) return; // linha só com o M³ zerado
+
+    if (!cliente && !/^\d/.test(nota)) return; // linha só com um texto de observação
+    // sem cliente = mais uma nota da entrega de cima (célula mesclada)
+    const continua = atual && !cliente;
+    if (!continua) {
+      atual = {
+        notas: [], cliente, transportadora: String(v("transportadora")).trim(), obs: String(v("obs")).trim(),
+        chegada: horaOuTexto(v("chegada")), placa: String(v("placa")).trim(),
+        inicio: horaOuTexto(v("inicio")), termino: horaOuTexto(v("termino")), paletes: String(v("paletes")).trim()
+      };
+      entregas.push(atual);
+    }
+    // só número de nota ("1781243" ou "1781243/244"); texto solto na coluna é observação
+    if (/^\d[\d/ .-]*$/.test(nota)) atual.notas.push(nota);
+  });
+  return entregas;
 }
 
 // mês e ano vêm do nome do arquivo ("12 - PROGRAMAÇÃO DEZEMBRO 2026.xlsx"); se não tiver, usa os de hoje (AAAA-MM-DD)

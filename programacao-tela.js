@@ -74,6 +74,45 @@ const linha = (c) => c.desalinhada
       <td>${pilulaStatus(c)}</td>
     </tr>`;
 
+// Paletizadas não têm coluna STATUS: sai do que já foi preenchido na linha
+function statusPaletizada(e) {
+  if (e.termino) return { status: "FINALIZADO" };
+  if (e.inicio) return { status: "CARREGANDO", inicio: e.inicio };
+  // chegada só conta com horário de verdade; "Previsão 13:30" ainda é aguardando
+  if (/^\d{2}:\d{2}$/.test(e.chegada) || e.placa) return { status: "NA DOCA" };
+  return { status: "AGUARDANDO VEÍCULO" };
+}
+
+function secaoPaletizadas(lista) {
+  if (!lista.length) return "";
+  const paletes = lista.reduce((s, e) => s + (/^\d+$/.test(e.paletes) ? Number(e.paletes) : 0), 0);
+  const linhaPal = (e) => {
+    const st = statusPaletizada(e);
+    return `<tr class="${st.status === "FINALIZADO" ? "cif-ok" : ""}">
+      <td class="cif-notas">${e.notas.map((n) => `<b>${esc(n)}</b>`).join(" ")}</td>
+      <td>${esc(e.cliente)}</td>
+      <td>${e.transportadora ? esc(e.transportadora) : `<span class="cif-sem">A definir</span>`}</td>
+      <td class="cif-coment">${esc(e.obs)}</td>
+      <td>${esc(e.chegada)}</td>
+      <td>${esc(e.placa)}</td>
+      <td class="n">${esc(e.paletes)}</td>
+      <td>${pilulaStatus(st)}</td>
+    </tr>`;
+  };
+  return `
+    <div class="cif-pal-topo">
+      <h3>Cargas paletizadas</h3>
+      <span>${lista.length === 1 ? "1 entrega" : `${lista.length} entregas`}${paletes ? ` · ${fmt(paletes, 0)} paletes` : ""}</span>
+    </div>
+    <table class="cif-tabela cif-pal">
+      <thead><tr>
+        <th>Notas</th><th>Cliente</th><th>Transportadora</th><th>Obs.</th>
+        <th>Chegada</th><th>Placa</th><th class="n">Paletes</th><th>Status</th>
+      </tr></thead>
+      <tbody>${lista.map(linhaPal).join("")}</tbody>
+    </table>`;
+}
+
 // p = documento publicado; hoje = AAAA-MM-DD
 export function htmlProgramacao(p, hoje) {
   if (!p) {
@@ -110,5 +149,6 @@ export function htmlProgramacao(p, hoje) {
         <th>Comentários</th><th>UF</th><th>Transportadora</th><th>Doca</th><th>Status</th>
       </tr></thead>
       <tbody>${cargas.map(linha).join("")}</tbody>
-    </table>` : `<p class="cif-vazio">Nenhuma carga CIF nesta programação.</p>`}`;
+    </table>` : `<p class="cif-vazio">Nenhuma carga CIF nesta programação.</p>`}
+    ${secaoPaletizadas(p.paletizadas || [])}`;
 }
